@@ -1,0 +1,52 @@
+name: Build FloatingHelper APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2.1'
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build APK
+        run: gradle --no-daemon clean assembleDebug assembleRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p build-apks
+          cp app/build/outputs/apk/debug/*.apk build-apks/FloatingHelper-debug.apk
+          cp app/build/outputs/apk/release/*.apk build-apks/FloatingHelper-release-unsigned.apk
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: FloatingHelper-APKs
+          path: build-apks/*.apk
+          if-no-files-found: error
+          retention-days: 14
